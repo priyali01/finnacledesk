@@ -38,8 +38,8 @@ For each question, write two or three sentences in your own words, with one real
 1.
 2.
 3.
-4.
+4.When the Gemini API encounters a connection issue, the application retries the API call up to 3 times. If all retries fail, it displays a user-friendly error message asking the user to try again later. In my test, all 3 retries failed and the process completed in 3.6 seconds.
 5.
 6.
-7.
+7.In my test, one user query triggered 1 Gemini API call and consumed 125 tokens. The response was generated in 1.4 seconds. The actual monetary cost depends on the Gemini model's input and output token pricing.
 8.
