@@ -35,11 +35,18 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
-2.
-3.
-4.When the Gemini API encounters a connection issue, the application retries the API call up to 3 times. If all retries fail, it displays a user-friendly error message asking the user to try again later. In my test, all 3 retries failed and the process completed in 3.6 seconds.
-5.
-6.
-7.In my test, one user query triggered 1 Gemini API call and consumed 125 tokens. The response was generated in 1.4 seconds. The actual monetary cost depends on the Gemini model's input and output token pricing.
-8.
+1. the project has a chat page, a server, a handler, an agent and tools. The chat page takes the user's question, and the handler processes it. The agent decides whether to answer directly or use a tool. Each part has a separate responsibility, which makes the system easier to manage and test.
+
+2. for checking if the AI is giving the correct answer, we don't just trust whatever it generates. The system first searches the handbook and finds the passages related to the user's question. It then checks the rule IDs. So if the AI gives some random rule ID like FIN-099 which was not present in the search results, the system catches it and removes it. This helps avoid answers with made-up rule references. Also how much percentage of match is there (with handbook and with which rule ID exactly) is measured.
+
+3.The claims tool can only show the claims of the employee who is asking. It does not accept an employee ID as input from the AI. Instead, it gets the employee ID from the system metadata using _meta. This prevents an employee from accessing someone else's claims by changing the question.
+
+4. when the Gemini API encounters a connection issue, the application retries the API call up to 3 times. If all retries fail, it displays a user-friendly error message asking the user to try again later. In my test, all 3 retries failed and the process completed in 3.6 seconds.
+
+5. We use only synthetic or made-up employee and expense data for this project. API keys are stored in the .env file instead of being directly written in the code. The employee asking the question is identified by the system and not by the AI model, which helps protect private information.
+
+6. for module 2, we use vectors to compare the user's question with the handbook passage, find the most relevant ones. We use top-k to select the best matching passages. 
+
+7. In one test, my query made 1 Gemini API call, used 125 tokens and took around 1.4 seconds to get a response. This also helped me understand that every API call has some token usage and response time associated with it. If we make multiple calls for one answer, both the time and cost can increase. The actual cost will depend on the Gemini model and its token pricing.
+
+8. I worked module by module, following the given instructions and using Kiro to help implement the features. I understood the requirements, reviewed the generated code and ran the tests to check whether everything worked correctly. I also used Git to save my progress at different stages.
