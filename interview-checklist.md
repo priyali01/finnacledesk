@@ -41,8 +41,10 @@ For each question, write two or three sentences in your own words, with one real
 
 3.The claims tool can only show the claims of the employee who is asking. It does not accept an employee ID as input from the AI. Instead, it gets the employee ID from the system metadata using _meta. This prevents an employee from accessing someone else's claims by changing the question.
 Additionally, in Module 3b, we added a guard that checks the employee ID before making any AI call. If someone tries to ask about another employee using their EID, the request is blocked immediately, without making even a single AI call.
+The claims tool only shows claims belonging to the employee who is asking. It gets the employee ID from system metadata, not from the AI. In Module 4, we also check for duplicate claims. For example, claim E012 was refused because the same vendor and date were already present.
 
 4. when the Gemini API encounters a connection issue, the application retries the API call up to 3 times. If all retries fail, it displays a user-friendly error message asking the user to try again later. In my test, all 3 retries failed and the process completed in 3.6 seconds.
+In Module 4, we use a Set to store vendor and date pairs from previous claims. Before processing a new claim, we check if that pair already exists in the Set. If it exists, the claim is marked as a duplicate. For example, CAFE AROMA on 2026-12-07 was detected as a duplicate.
 
 5. We use only synthetic or made-up employee and expense data for this project. API keys are stored in the .env file instead of being directly written in the code. The employee asking the question is identified by the system and not by the AI model, which helps protect private information.
 
