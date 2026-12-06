@@ -35,11 +35,12 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1. the project has a chat page, a server, a handler, an agent and tools. The chat page takes the user's question, and the handler processes it. The agent decides whether to answer directly or use a tool. Each part has a separate responsibility, which makes the system easier to manage and test.
+1. the project has a chat page, a server, a handler, an agent and tools. The chat page takes the user's question, and the handler processes it. The agent decides whether to answer directly or use a tool. We also have a guard that checks whether the employee ID matches the person asking. It uses sorting and binary search to check the ID, so if the ID doesn't match, the request is blocked before making any AI call. Each part has a separate responsibility, which makes the system easier to manage and test.
 
 2. for checking if the AI is giving the correct answer, we don't just trust whatever it generates. The system first searches the handbook and finds the passages related to the user's question. It then checks the rule IDs. So if the AI gives some random rule ID like FIN-099 which was not present in the search results, the system catches it and removes it. This helps avoid answers with made-up rule references. Also how much percentage of match is there (with handbook and with which rule ID exactly) is measured.
 
 3.The claims tool can only show the claims of the employee who is asking. It does not accept an employee ID as input from the AI. Instead, it gets the employee ID from the system metadata using _meta. This prevents an employee from accessing someone else's claims by changing the question.
+Additionally, in Module 3b, we added a guard that checks the employee ID before making any AI call. If someone tries to ask about another employee using their EID, the request is blocked immediately, without making even a single AI call.
 
 4. when the Gemini API encounters a connection issue, the application retries the API call up to 3 times. If all retries fail, it displays a user-friendly error message asking the user to try again later. In my test, all 3 retries failed and the process completed in 3.6 seconds.
 
