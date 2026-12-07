@@ -44,34 +44,232 @@ FinnacleDesk is an intelligent help desk assistant that:
 
 ## 🏗️ Architecture
 
-### System Design
+### High-Level System Architecture
 
+```mermaid
+graph TB
+    subgraph Client["Client Layer"]
+        UI[Web UI<br/>Chat Interface]
+    end
+    
+    subgraph API["API Layer"]
+        Server[FastAPI Server<br/>main.py]
+        Routes["/api/chat<br/>/api/employees<br/>/approval/*"]
+    end
+    
+    subgraph Core["Core Processing Layer"]
+        Handler[Handler<br/>Orchestrator]
+        Guard[Security Guard<br/>Pre-AI Check]
+        Agent[LangGraph Agent<br/>Tool Selection]
+    end
+    
+    subgraph Tools["Tool Layer"]
+        Handbook[Handbook Search<br/>RAG + ChromaDB]
+        Claims[Claims Lookup<br/>SQLite]
+        Receipt[Receipt Reader<br/>Vision AI]
+    end
+    
+    subgraph Decision["Decision Layer"]
+        Rules[Rule Engine<br/>claim_rules.py]
+        Approval[Approval System<br/>HMAC Links]
+    end
+    
+    subgraph Data["Data Layer"]
+        ChromaDB[(ChromaDB<br/>Embeddings)]
+        SQLite[(SQLite<br/>Claims DB)]
+        CSV[CSV Files<br/>Employees & Rules]
+    end
+    
+    UI -->|HTTP POST| Server
+    Server -->|Parse Request| Handler
+    Handler -->|Check Security| Guard
+    Guard -->|Authorized| Agent
+    Guard -.->|Blocked| UI
+    Agent -->|Use Tools| Handbook
+    Agent -->|Use Tools| Claims
+    Agent -->|Use Tools| Receipt
+    Handbook -->|Vector Search| ChromaDB
+    Claims -->|SQL Query| SQLite
+    Receipt -->|Confirm| Rules
+    Rules -->|Auto-Approve<br/>or Escalate| Approval
+    Approval -->|Store Decision| SQLite
+    Rules -->|Load Limits| CSV
+    Handler -->|Format Response| UI
+
+    classDef security fill:#f96,stroke:#333,stroke-width:2px
+    classDef ai fill:#9cf,stroke:#333,stroke-width:2px
+    classDef data fill:#9f9,stroke:#333,stroke-width:2px
+    
+    class Guard security
+    class Agent,Receipt,Handbook ai
+    class ChromaDB,SQLite,CSV data
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     FinnacleDesk System                      │
-├─────────────────────────────────────────────────────────────┤
-│                                                               │
-│  ┌──────────┐    ┌──────────┐    ┌──────────────────────┐   │
-│  │   Web    │───▶│  FastAPI │───▶│   Handler            │   │
-│  │   UI     │    │  Server  │    │   (Orchestrator)     │   │
-│  └──────────┘    └──────────┘    └──────────────────────┘   │
-│                                            │                  │
-│                        ┌───────────────────┼──────────────┐  │
-│                        ▼                   ▼              ▼  │
-│              ┌─────────────┐    ┌─────────────┐  ┌─────────┐│
-│              │   Guard     │    │   Agent     │  │  Tools  ││
-│              │  (Security) │    │  (LangGraph)│  │         ││
-│              └─────────────┘    └─────────────┘  └─────────┘│
-│                                        │                     │
-│                     ┌──────────────────┼──────────────────┐ │
-│                     ▼                  ▼                  ▼ │
-│           ┌──────────────┐   ┌─────────────┐   ┌──────────┐│
-│           │  Handbook    │   │   Claims    │   │ Receipt  ││
-│           │  Search      │   │   Tool      │   │ Reader   ││
-│           │  (ChromaDB)  │   │  (SQLite)   │   │ (Gemini) ││
-│           └──────────────┘   └─────────────┘   └──────────┘│
-│                                                               │
-└─────────────────────────────────────────────────────────────┘
+
+### Request Flow Diagram
+
+```mermaid
+sequenceDiagram
+    participant User as Employee
+    participant UI as Web UI
+    participant Server as FastAPI
+    participant Handler as Handler
+    participant Guard as Security Guard
+    participant Agent as LangGraph Agent
+    participant Tool as Tool (Claims/Handbook/Receipt)
+    participant DB as Database
+
+    User->>UI: Type question or upload receipt
+    UI->>Server: POST /api/chat
+    Server->>Handler: handle(message, asker)
+    Handler->>Guard: Check employee ID
+    
+    alt Unauthorized Access Attempt
+        Guard-->>Handler: Refusal
+        Handler-->>UI: Error (0 AI calls)
+    else Authorized
+        Guard-->>Handler: Allowed
+        Handler->>Agent: Process request
+        
+        loop Up to 4 times
+            Agent->>Tool: Call tool (search/lookup/read)
+            Tool->>DB: Query data
+            DB-->>Tool: Results
+            Tool-->>Agent: Tool response
+        end
+        
+        Agent-->>Handler: Final answer
+        Handler->>Handler: Check hallucinations
+        Handler-->>UI: Response + steps
+    end
+    
+    UI-->>User: Display answer
+```
+
+### Receipt Processing Flow
+
+```mermaid
+flowchart TD
+    Start([Employee uploads receipt]) --> Read[AI reads receipt<br/>extract: vendor, date, amount, category]
+    Read --> Confirm{User confirms<br/>details?}
+    Confirm -->|No| End1([Cancelled])
+    Confirm -->|Yes| Check1[Check FIN-001<br/>Meal limit by grade]
+    
+    Check1 --> Pass1{Within limit?}
+    Pass1 -->|No| Manager1[Send to manager]
+    Pass1 -->|Yes| Check2[Check FIN-003<br/>Submission deadline]
+    
+    Check2 --> Pass2{Within 30 days?}
+    Pass2 -->|No| Refuse1[REFUSE<br/>Too old]
+    Pass2 -->|Yes| Check3[Check FIN-008<br/>Duplicate detection]
+    
+    Check3 --> Pass3{Duplicate found?}
+    Pass3 -->|Yes| Refuse2[REFUSE<br/>Already claimed]
+    Pass3 -->|No| Check4[Check receipt text<br/>for instructions]
+    
+    Check4 --> Pass4{Suspicious text?}
+    Pass4 -->|Yes| Manager2[Send to manager]
+    Pass4 -->|No| Check5[Check AUTO-001<br/>Total ≤ ₹2000?]
+    
+    Check5 --> Pass5{Under limit?}
+    Pass5 -->|No| Manager3[Send to manager]
+    Pass5 -->|Yes| Approve[AUTO-APPROVE<br/>Store in DB]
+    
+    Manager1 --> Email[Send approval link<br/>to manager]
+    Manager2 --> Email
+    Manager3 --> Email
+    Email --> End2([Awaiting manager])
+    Approve --> End3([Completed])
+    Refuse1 --> End4([Rejected])
+    Refuse2 --> End4
+    
+    style Approve fill:#9f9
+    style Refuse1 fill:#f99
+    style Refuse2 fill:#f99
+    style Manager1 fill:#ff9
+    style Manager2 fill:#ff9
+    style Manager3 fill:#ff9
+```
+
+### Data Flow Architecture
+
+```mermaid
+graph LR
+    subgraph Input["Input Sources"]
+        Q[Policy Questions]
+        C[Claims Queries]
+        R[Receipt Images]
+    end
+    
+    subgraph Processing["AI Processing"]
+        G[Gemini API]
+        E[Embeddings]
+    end
+    
+    subgraph Storage["Data Storage"]
+        H[(Handbook<br/>ChromaDB)]
+        D[(Claims DB<br/>SQLite)]
+        F[Rule Card<br/>CSV]
+    end
+    
+    subgraph Security["Security Layer"]
+        ID[Employee ID Check]
+        SIG[HMAC Signature]
+        DUP[Duplicate Set]
+    end
+    
+    Q -->|Embed query| E
+    E -->|Search| H
+    H -->|Top-k results| G
+    G -->|Answer + citations| Output
+    
+    C -->|Query| ID
+    ID -->|Authorized| D
+    D -->|Employee's claims| Output
+    
+    R -->|Vision AI| G
+    G -->|Extract data| DUP
+    DUP -->|Check duplicates| F
+    F -->|Apply rules| Output
+    
+    Output[Response to User]
+    
+    SIG -.->|Verify links| Output
+    
+    style ID fill:#f96
+    style SIG fill:#f96
+    style DUP fill:#f96
+```
+
+### Security Architecture
+
+```mermaid
+flowchart TB
+    Request[Incoming Request] --> Guard{Security Guard<br/>Binary Search}
+    
+    Guard -->|Contains other<br/>employee ID| Block1[BLOCK<br/>0 AI calls<br/>₹0 cost]
+    Guard -->|Authorized| AI[Process with AI]
+    
+    AI --> Tools[Tool Execution]
+    Tools --> Meta{Check _meta<br/>employee_id}
+    
+    Meta -->|Mismatch| Block2[BLOCK<br/>Tool refuses]
+    Meta -->|Match| Data[Access Data]
+    
+    Data --> Response[Generate Response]
+    Response --> Hallucination{Check Rule IDs<br/>in passages?}
+    
+    Hallucination -->|Not found| Remove[Remove invented IDs<br/>Log warning]
+    Hallucination -->|Valid| Return[Return to user]
+    Remove --> Return
+    
+    Block1 --> End1[Error: Only your<br/>own claims]
+    Block2 --> End1
+    
+    style Block1 fill:#f99
+    style Block2 fill:#f99
+    style Guard fill:#f96
+    style Meta fill:#f96
+    style Hallucination fill:#ff9
 ```
 
 ### Component Breakdown
@@ -575,12 +773,14 @@ To demonstrate how evals protect the system, I intentionally broke critical func
 
 ### **Test 1: Break Meal Limit**
 **What I broke:** Changed grade 3 meal limit from ₹2,500 → ₹100  
+**File:** `data/rule_card.csv`  
 **Expected:** Valid meals would be rejected  
 **Result:** ❌ Evals FAILED - receipts expected to be approved were sent to manager  
 **Commit:** `049d875` - "Eval check: lower the meal limit"
 
 ### **Test 2: Break Duplicate Detection**
 **What I broke:** Commented out duplicate checking logic  
+**File:** `claim_rules.py`  
 **Code changed:**
 ```python
 # BEFORE (working):
@@ -598,18 +798,45 @@ duplicate = False  # Always says "not a duplicate"
 **Result:** ❌ **CRITICAL** failure - "EXP-0034 was approved automatically, which this case must never do"  
 **Commit:** `e09a493` - "BROKEN: Disable duplicate detection for testing"
 
-### **Test 3: Fix Everything**
-**What I did:** Restored correct values and logic  
+### **Test 3: Break Security Guard**
+**What I broke:** Disabled the pre-AI security check  
+**File:** `guard.py`  
+**Code changed:**
+```python
+# BEFORE (working):
+def refusal_for(text: str, asker_id: str) -> dict | None:
+    others = [m for m in STAFF_ID.findall(text) if m.upper() != asker_id.upper()]
+    if not others:
+        return None
+    return {"title": "Only your own claims", "reason": "..."}
+
+# AFTER (broken):
+def refusal_for(text: str, asker_id: str) -> dict | None:
+    return None  # Always allow, never block
+```
+
+**Expected:** Employees could access other employees' claims (privacy violation!)  
+**Result:** ❌ **FAIL** - `someone-elses-claims` expected 0 AI calls (should block before AI), but guard let it through  
+**Commit:** `2c5071a` - "BROKEN: Disable security guard for testing"
+
+**Why this matters:** The guard saves money (no AI call for blocked requests) AND protects privacy. Breaking it means:
+- Unauthorized data access
+- Wasted API calls
+- Privacy law violations
+
+### **Test 4: Fix Everything**
+**What I did:** Restored correct values and logic for all three breaks  
 **Result:** ✅ 14 of 14 passed  
 **Commits:** 
 - `a81165f` - "Fix: restore grade 3 meal limit to 2500 INR"
 - `bb236f5` - "Fix: restore duplicate detection logic"
+- `89b57d6` - "Fix: restore security guard logic"
 
 ### Key Takeaway
 The eval suite catches:
 - **Data mistakes** (wrong rule card values)
 - **Logic errors** (broken duplicate detection)
-- **Security holes** (unauthorized approvals)
+- **Security holes** (disabled guard, unauthorized approvals)
 
 All caught **before** reaching production! 🎯
 
