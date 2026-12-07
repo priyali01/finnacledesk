@@ -39,8 +39,7 @@ def decide_claim(claim: dict, rules: dict, earlier_claims: list[dict], today: da
     seen = {key(c["vendor"], c["expense_date"]) for c in earlier_claims}  # one lookup per claim
 
     age = (today - expense_date).days
-    # BROKEN: Duplicate detection disabled for testing
-    duplicate = False  # key(claim["vendor"], claim["expense_date"]) in seen
+    duplicate = key(claim["vendor"], claim["expense_date"]) in seen
     checks = [
         {"rule_id": "FIN-001", "name": "Meal within your grade's limit",
          "checked": f"₹{amount:,.0f} against the grade {claim.get('grade') or 'unknown'} limit of "
@@ -53,9 +52,8 @@ def decide_claim(claim: dict, rules: dict, earlier_claims: list[dict], today: da
          "checked": f"{claim['vendor']} on {claim['expense_date']}: " + ("already claimed" if duplicate else "no earlier claim"),
          "passed": not duplicate},
     ]
-    # BROKEN: Never refuse duplicates
-    # if duplicate:
-    #     return {"decision": "refused", "decided_by": "FIN-008", "checks": checks}
+    if duplicate:
+        return {"decision": "refused", "decided_by": "FIN-008", "checks": checks}
     if not checks[1]["passed"]:
         return {"decision": "refused", "decided_by": "FIN-003", "checks": checks}
     if checks[0]["passed"]:
