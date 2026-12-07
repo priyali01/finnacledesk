@@ -1,6 +1,6 @@
 # G.U.I.D.E. State: Module 6
 
-**Current stage:** Finish
+**Current stage:** Complete ✅
 
 **Stages completed:**
 - ✅ Start
@@ -8,8 +8,8 @@
 - ✅ Execution Plan
 - ✅ Code Generation Plan
 - ✅ Code and Test Run
-- ⏳ Finish (in progress)
+- ✅ Finish
 
 ---
 
-This file tracks progress through the G.U.I.D.E. workflow for Module 6: adding two eval cases to `evals/scenarios.yaml`.
+Module 6 is complete. Committed as "Module 6: evals in CI" (commit c3ddcc3).
