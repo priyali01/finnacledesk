@@ -107,3 +107,9 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 **Student said:** "Please make sure guide-docs/guide-state.md and audit.md are up to date. Then run git add -A and check the staged files for keys with this one command, which prints file names only: git grep --cached -lE \"AIza[0-9A-Za-z_-]{30}|lsv2_[a-z]{2}_\". Never open or search .env. If the command lists no files, show me the staged files, then commit with the message \"Module 5: the manager decides\"."
 **Done:** Implemented all four functions in links.py (sign, make_token, check_token, record_decision). All Module 5 tests pass (9 passed), all tests pass (59 passed), manual testing successful (Decision recorded: approved, then Decision already recorded), check.py passes all 9 checks.
 **Decision:** Code complete and verified. Student confirmed done checks on module page. Moving to Finish stage.
+
+
+## Finish, 2026-12-07T11:30:32Z
+**Student said:** Confirmed done checks completed on module page.
+**Done:** Updated guide-state.md and audit.md. Staged all files (git add -A). Key check on staged files found nothing. Verified data/approval.key is in .gitignore. Committed with message "Module 5: the manager decides" (commit 3b0afa3, 7 files changed, 528 insertions).
+**Decision:** Module 5 complete. Four functions implemented in links.py: sign() for HMAC-SHA256 signatures, make_token() for building signed tokens, check_token() for timing-safe validation, and record_decision() for atomic first-click-wins behavior. All tests pass, manual verification successful, code quality checks pass.
