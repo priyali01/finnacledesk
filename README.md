@@ -683,7 +683,7 @@ This project was built as part of a learning course. All rights reserved.
 
 ## 📧 Contact
 
-**Developer:** Priya  
+**Developer:** Priyali Chaudhari  
 **GitHub:** [@priyali01](https://github.com/priyali01)  
 **Project:** [FinnacleDesk](https://github.com/priyali01/finnacledesk)
 
